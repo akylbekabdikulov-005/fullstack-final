@@ -1,0 +1,77 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --accent: 200 16 46; /* Narxoz red #C8102E */
+}
+.dark {
+  --accent: 229 45 69; /* brighter red for dark surfaces */
+}
+
+html {
+  color-scheme: light;
+  scroll-behavior: smooth;
+}
+html.dark {
+  color-scheme: dark;
+}
+
+body {
+  @apply bg-white text-[#0D1018] antialiased dark:bg-[#0D1018] dark:text-[#F5F5F5];
+  letter-spacing: -0.011em;
+  text-rendering: optimizeLegibility;
+}
+
+:focus-visible {
+  outline: 2px solid rgb(var(--accent));
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+::selection {
+  background: rgb(var(--accent) / 0.3);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.72);
+  backdrop-filter: blur(6px);
+}
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+.gallery-strip {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.gallery-strip::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition disabled:opacity-60;
+  }
+  .btn-primary {
+    @apply btn bg-[#C8102E] text-white hover:bg-[#E52D45] dark:bg-[#C8102E] dark:text-white dark:hover:bg-[#E52D45];
+  }
+  .btn-ghost {
+    @apply btn border border-[#CCD2DE] text-[#0D1018] hover:bg-[#EEF1F6] dark:border-[#343A49] dark:text-white dark:hover:bg-[#202635];
+  }
+  .chip {
+    @apply inline-flex items-center rounded-full border border-[#CCD2DE] px-2.5 py-0.5 text-xs font-medium text-[#42526A] dark:border-[#343A49] dark:text-[#C7CBD5];
+  }
+}

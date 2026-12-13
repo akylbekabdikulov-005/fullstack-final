@@ -1,0 +1,12 @@
+{
+  "name": "media-tools",
+  "private": true,
+  "type": "module",
+  "description": "Offline helpers for preparing media before uploading it to the bucket (never part of any image)",
+  "scripts": {
+    "optimize": "node media.mjs optimize"
+  },
+  "dependencies": {
+    "sharp": "^0.34.0"
+  }
+}

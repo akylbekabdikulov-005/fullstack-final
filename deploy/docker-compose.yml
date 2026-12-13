@@ -1,0 +1,114 @@
+# PRODUCTION stack (server folder ~/app). Builds NOTHING and pulls nothing of ours:
+# backend/frontend images arrive as files (scripts/ship.sh: docker save -> ssh -> docker load).
+#
+#   ./deploy.sh 1.0.0        start a release whose images were loaded with ship.sh
+#   ./deploy.sh rollback     go back to the previous release (its images stay on the server)
+#   ./init-letsencrypt.sh    first time only: get the HTTPS certificate
+name: gamesite
+
+x-restart: &restart
+  restart: unless-stopped
+
+services:
+  # One-shot: creates the JWT signing key pair once, in a named volume (kept across deploys).
+  jwt-keys:
+    image: alpine/openssl:3.5.4
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        if [ ! -f /keys/privateKey.pem ]; then
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /keys/privateKey.pem
+          openssl rsa -pubout -in /keys/privateKey.pem -out /keys/publicKey.pem
+        fi
+        chown 1001:1001 /keys/privateKey.pem /keys/publicKey.pem
+        chmod 600 /keys/privateKey.pem /keys/publicKey.pem
+    volumes:
+      - jwt_keys:/keys
+
+  postgres:
+    <<: *restart
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-gamesite}
+      POSTGRES_USER: ${DB_USER:-gamesite}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    mem_limit: 1g
+    # No "ports:": reachable only inside this compose network.
+
+  backend:
+    <<: *restart
+    image: gamesite-backend:${TAG:?use ./deploy.sh <tag>}
+    environment:
+      DB_HOST: postgres
+      DB_NAME: ${DB_NAME:-gamesite}
+      DB_USER: ${DB_USER:-gamesite}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_SEED: "false"
+      ADMIN_ACCOUNTS: ${ADMIN_ACCOUNTS:?set ADMIN_ACCOUNTS in .env (python scripts/admin_password.py)}
+      MEDIA_BASE_URL: ${MEDIA_BASE_URL:?set MEDIA_BASE_URL in .env}
+      JWT_ISSUER: https://${DOMAIN}
+      TRUST_PROXY: "true"   # safe: only nginx -> frontend -> backend can reach it, nginx overwrites X-Forwarded-For
+      # Edit the catalog without a new image (hot-reloaded): put game.json into ./catalog and uncomment both lines.
+      # CATALOG_LOCATION: file:/config/game.json
+    volumes:
+      - jwt_keys:/secrets:ro
+      # - ./catalog:/config:ro
+    mem_limit: 512m
+    depends_on:
+      jwt-keys:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    <<: *restart
+    image: gamesite-frontend:${TAG}
+    environment:
+      INTERNAL_BACKEND_URL: http://backend:8080
+    mem_limit: 1g
+    depends_on:
+      - backend
+
+  # TLS termination, HTTP -> HTTPS redirect, ACME challenge for certbot. Reloads every 6 h to pick up renewed certs.
+  nginx:
+    <<: *restart
+    image: nginx:1.29-alpine
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN in .env}
+      NGINX_ENVSUBST_FILTER: "^DOMAIN$$"
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/templates:/etc/nginx/templates:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      - certbot_conf:/etc/letsencrypt:ro
+      - certbot_www:/var/www/certbot:ro
+      - ./nginx/reload-loop.sh:/docker-entrypoint.d/99-reload-loop.sh:ro
+    mem_limit: 256m
+    depends_on:
+      - frontend
+
+  # Let's Encrypt renewals (free, automatic). The first certificate comes from ./init-letsencrypt.sh.
+  certbot:
+    <<: *restart
+    image: certbot/certbot:v5.1.0
+    entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"]
+    volumes:
+      - certbot_conf:/etc/letsencrypt
+      - certbot_www:/var/www/certbot
+    mem_limit: 128m
+
+volumes:
+  postgres_data:
+  jwt_keys:
+  certbot_conf:
+  certbot_www:

@@ -1,0 +1,155 @@
+{
+  "studio": {
+    "name": "GTA NARXOZ",
+    "tagline": "Официальный сайт проекта GTA NARXOZ"
+  },
+  "game": {
+    "slug": "gta-narxoz",
+    "title": "GTA NARXOZ",
+    "tagline": "Твоя история начинается в кампусе.",
+    "status": "Тестовая Android-версия 0.1.0",
+    "genres": [],
+    "platforms": ["Android"],
+    "description": [
+      "GTA NARXOZ — проект игры про студенческую жизнь и задания в университете. Главный герой исследует кампус и знакомится с его историями.",
+      "Мы показываем идеи будущих заданий и концепт-арты. Готовые игровые кадры, дата выхода и системные требования появятся после подтверждения командой."
+    ],
+    "cover": {
+      "src": "/narxoz-campus-concept.webp",
+      "alt": "Концепт-арт: персонаж GTA NARXOZ у входа в университет",
+      "width": 1600,
+      "height": 900
+    },
+    "screenshots": [
+      {
+        "src": "/gallery/campus-invitation.png",
+        "alt": "Концепт-арт: студент приглашает в кампус Narxoz",
+        "width": 1672,
+        "height": 941
+      },
+      {
+        "src": "/gallery/campus-lounge.png",
+        "alt": "Концепт-арт: студент отдыхает в лаунже",
+        "width": 1672,
+        "height": 941
+      },
+      {
+        "src": "/gallery/lounge-break.png",
+        "alt": "Концепт-арт: студент перекусывает в кампусе",
+        "width": 1672,
+        "height": 941
+      },
+      {
+        "src": "/gallery/computer-class.png",
+        "alt": "Концепт-арт: студент работает за компьютером",
+        "width": 1672,
+        "height": 941
+      },
+      {
+        "src": "/narxoz-campus-concept.webp",
+        "alt": "Концепт-арт: главный герой перед кампусом",
+        "width": 1600,
+        "height": 900
+      },
+      {
+        "src": "/narxoz-library-concept.webp",
+        "alt": "Концепт-арт: задание в библиотеке",
+        "width": 1600,
+        "height": 900
+      },
+      {
+        "src": "/narxoz-club-concept.webp",
+        "alt": "Концепт-арт: клубная ярмарка у университета",
+        "width": 1600,
+        "height": 900
+      }
+    ],
+    "features": [
+      {
+        "title": "Первый день",
+        "description": "Найти нужную аудиторию, познакомиться со студентами и выполнить первое задание."
+      },
+      {
+        "title": "Секрет библиотеки",
+        "description": "Собрать подсказки в разных залах и решить небольшую логическую загадку."
+      },
+      {
+        "title": "Студенческий клуб",
+        "description": "Помочь подготовить событие и открыть новые знакомства и задания."
+      }
+    ],
+    "videos": [
+      {
+        "title": "Видео GTA NARXOZ",
+        "type": "file",
+        "src": "my-game/gta-narxoz-video.mp4",
+        "poster": {
+          "src": "/narxoz-campus-concept.webp",
+          "alt": "Персонаж GTA NARXOZ перед университетом",
+          "width": 1600,
+          "height": 900
+        }
+      }
+    ],
+    "requirements": {
+      "minimum": {
+        "os": "Windows 10 (64-bit)",
+        "cpu": "Intel Core i3 / Ryzen 3",
+        "ram": "4 GB",
+        "gpu": "GTX 750 Ti / Radeon R7 260X",
+        "storage": "2 GB"
+      },
+      "recommended": {
+        "os": "Windows 10 / 11 (64-bit)",
+        "cpu": "Intel Core i5 / Ryzen 5",
+        "ram": "8 GB",
+        "gpu": "GTX 1060 / RX 580",
+        "storage": "2 GB (SSD)"
+      }
+    },
+    "release": {
+      "repo": "",
+      "tagPrefix": "v",
+      "statusTemplate": "Версия {version}"
+    },
+    "downloads": [
+      {
+        "id": "android",
+        "platform": "Android — APK",
+        "file": "/downloads/gta-narxoz-android-0.1.0.apk",
+        "version": "0.1.0",
+        "sizeBytes": 124642158,
+        "sha256": "244d8d9d39d708b6e88f785aaf15f1e6e2a95c747db0f8b96f88c2b62fd84b68",
+        "note": "Тестовая сборка. Android 8.0 или новее, устройство ARM64. После установки приложение отображается как Narxoz Classroom."
+      },
+      {
+        "id": "windows-setup",
+        "asset": "-Windows-Setup.exe",
+        "platform": "Windows — установщик",
+        "file": "",
+        "version": "",
+        "sizeBytes": 0,
+        "note": "Установщик появится после публикации первой сборки."
+      },
+      {
+        "id": "windows",
+        "asset": "-Windows-x64.zip",
+        "platform": "Windows — ZIP",
+        "file": "",
+        "version": "",
+        "sizeBytes": 0,
+        "note": "Архив появится после публикации первой сборки."
+      },
+      {
+        "id": "macos-arm64",
+        "asset": "-macOS-AppleSilicon.zip",
+        "platform": "macOS — Apple Silicon",
+        "file": "",
+        "version": "",
+        "sizeBytes": 0,
+        "note": "Сборка для Mac появится после публикации."
+      }
+    ],
+    "updates": []
+  }
+}

@@ -1,0 +1,4 @@
+# sharp is only used by next/image optimisation, which this site does not use
+# (images are pre-optimised by tools/media.mjs and served from the media storage).
+allowBuilds:
+  sharp: false

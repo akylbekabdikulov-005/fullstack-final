@@ -1,0 +1,32 @@
+# syntax=docker/dockerfile:1.7
+# Quarkus NATIVE image (Mandrel). Build anywhere with Docker only: no local JDK/GraalVM needed.
+#   docker build -f Dockerfile.native -t gamedemo-backend:dev .
+# Needs ~6 GB RAM for Docker (native-image).  Lower/raise with --build-arg NATIVE_XMX=4g
+
+## Stage 1: compile the native executable
+# Pinned tag (not floating) so rebuilds are reproducible. Bump together with Quarkus.
+FROM quay.io/quarkus/ubi9-quarkus-mandrel-builder-image:23.1.13.0-Final-java21 AS build
+ARG NATIVE_XMX=5g
+USER root
+WORKDIR /project
+
+# Dependency layer first: only re-runs when the build files change.
+COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
+COPY gradle/ ./gradle/
+RUN chmod +x gradlew
+COPY src/ ./src/
+
+# BuildKit cache keeps Gradle's downloads between builds (the 2nd build is much faster).
+RUN --mount=type=cache,target=/root/.gradle \
+    ./gradlew build --no-daemon -x test \
+      -Dquarkus.native.enabled=true \
+      -Dquarkus.package.jar.enabled=false \
+      -Dquarkus.native.native-image-xmx=${NATIVE_XMX}
+
+## Stage 2: tiny runtime (glibc + CA certificates, no JDK). MUST be the ubi9 flavour: the builder is UBI 9, the older rhel8 micro image has too old a glibc.
+FROM quay.io/quarkus/ubi9-quarkus-micro-image:2.0
+WORKDIR /work/
+COPY --from=build --chown=1001:root --chmod=0755 /project/build/*-runner /work/application
+EXPOSE 8080
+USER 1001
+ENTRYPOINT ["./application", "-Dquarkus.http.host=0.0.0.0"]

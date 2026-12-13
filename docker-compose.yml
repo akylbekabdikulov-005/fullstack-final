@@ -1,0 +1,88 @@
+# LOCAL development stack: builds everything from source.
+# Production uses deploy/docker-compose.yml (images shipped by scripts/ship.sh, builds nothing).
+name: gamesite-dev
+
+services:
+  # One-shot: creates the JWT signing key pair in a volume (never in the image or the repo).
+  jwt-keys:
+    image: alpine/openssl:latest
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        set -e
+        if [ ! -f /keys/privateKey.pem ]; then
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out /keys/privateKey.pem
+          openssl rsa -pubout -in /keys/privateKey.pem -out /keys/publicKey.pem
+        fi
+        chown 1001:1001 /keys/privateKey.pem /keys/publicKey.pem
+        chmod 600 /keys/privateKey.pem /keys/publicKey.pem
+    volumes:
+      - jwt_keys:/keys
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-gamedemo}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "127.0.0.1:${DB_PORT:-15432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: ${BACKEND_DOCKERFILE:-Dockerfile.native}
+    image: gamesite-backend:${TAG:-dev}
+    restart: unless-stopped
+    environment:
+      DB_HOST: postgres
+      DB_NAME: ${DB_NAME:-gamedemo}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_SEED: ${DB_SEED:-false}
+      ADMIN_ACCOUNTS: ${ADMIN_ACCOUNTS:-}
+      MEDIA_BASE_URL: ${MEDIA_BASE_URL:-http://localhost:19000}
+      TRUST_PROXY: "false"
+    volumes:
+      - jwt_keys:/secrets:ro
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-18080}:8080"
+    depends_on:
+      jwt-keys:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+    image: gamesite-frontend:${TAG:-dev}
+    restart: unless-stopped
+    environment:
+      INTERNAL_BACKEND_URL: http://backend:8080   # read at runtime by the Next.js proxy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-13000}:3000"
+    depends_on:
+      - backend
+
+  # Stand-in for the bucket/CDN: serves ./media with CORS + Range + cache headers.
+  media:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes:
+      - ./media:/usr/share/nginx/html:ro
+      - ./deploy/media-nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    ports:
+      - "127.0.0.1:${MEDIA_PORT:-19000}:80"
+
+volumes:
+  postgres_data:
+  jwt_keys:

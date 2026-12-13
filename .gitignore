@@ -1,0 +1,21 @@
+# secrets & local env
+.env
+secrets/
+*.pem
+deploy/.env
+# build output
+node_modules/
+.next/
+backend/build/
+backend/.gradle/
+.gradle/
+# big media never goes to git (see docs/MEDIA.md)
+media/**/*.zip
+media/**/*.mp4
+media/**/*.webm
+media/**/*.wasm.br
+media/**/*.data
+frontend/public/downloads/*.apk
+
+# throw-away keys used only by backend unit/integration tests
+!backend/src/test/resources/*.pem
